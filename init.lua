@@ -4,6 +4,12 @@
 -- Leader key (must be set before lazy.nvim loads plugins)
 vim.g.mapleader = " "
 
+-- Space is the leader, but normal mode binds <Space> to `l` (cursor right) by
+-- default, so a bare or held press scoots the cursor. Map it to <Nop> so it
+-- only ever acts as a mapping prefix. NOTE: normal mode only -- mapping it in
+-- visual mode would break using space to extend a selection.
+vim.keymap.set("n", "<Space>", "<Nop>", { silent = true, desc = "Leader key" })
+
 -- PowerShell Editor Services needs a PowerShell host; only install/enable it when
 -- one exists, otherwise every .ps1 buffer produces an LSP startup error.
 local powershell_shell = vim.fn.executable("pwsh") == 1 and "pwsh"
