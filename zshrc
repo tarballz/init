@@ -34,6 +34,10 @@ zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
 
 # ─── Key bindings ──────────────────────────────────────────────────────────────
 
+# Use emacs keymap. Without this, EDITOR=nvim makes zsh default to vi mode,
+# where ^A/^E (Ghostty's Cmd+Left/Right) do nothing.
+bindkey -e
+
 # Word-wise navigation with Ctrl+Arrow (xterm/modern terminals)
 bindkey '^[[1;5C' forward-word                # Ctrl+Right
 bindkey '^[[1;5D' backward-word               # Ctrl+Left
