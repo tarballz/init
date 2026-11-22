@@ -1,4 +1,4 @@
-# Managed by ~/code/init — symlinked to ~/.ssh/config (mode 600).
+# Managed by the init repo and linked or included from ~/.ssh/config.
 # IgnoreUnknown keeps this file portable: macOS-only keys (UseKeychain) are
 # silently skipped on Linux instead of erroring.
 

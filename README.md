@@ -29,7 +29,7 @@ bash ~/code/init/init.sh --dry-run
 | pyright | `uv tool install` |
 | starship | official installer |
 | Claude Code | official installer |
-| Neovim | latest release tarball |
+| Neovim | latest release tarball under `~/.local/opt` on Linux when Neovim 0.12+ is missing |
 | Zellij | latest release binary |
 | bottom (`btm`) | latest release binary |
 | bat | system package manager (symlinked to `bat` if distro ships `batcat`) |
@@ -67,13 +67,12 @@ On macOS, `init.sh` also sources `macos.sh` (run it standalone with `bash macos.
 
 ### What it configures
 
-**Dotfile symlinks** — the repo owns the source of truth, `~/` gets symlinks:
+The installer links these dotfiles to the repo:
 
 - `~/.zshrc` → `<repo>/zshrc`
 - `~/.config/nvim/init.lua` → `<repo>/init.lua`
 - `~/.gitconfig` → `<repo>/gitconfig`
 - `~/.config/git/ignore` → `<repo>/gitignore` (global gitignore)
-- `~/.ssh/config` → `<repo>/ssh_config` (chmod 600)
 
 Any pre-existing non-symlink file is backed up to `<path>.backup.<timestamp>` before being replaced.
 
@@ -89,6 +88,10 @@ for per-machine identity.
 
 **SSH (`ssh_config`)**
 
+If `~/.ssh/config` already exists as a regular file, the installer backs it up and appends
+an `Include` for the repo defaults. This preserves existing host entries. On a fresh install,
+`~/.ssh/config` is a symlink to `<repo>/ssh_config`. The active config is set to mode `600`.
+
 `AddKeysToAgent` + `UseKeychain` so the key passphrase is cached in the macOS Keychain (no more
 retyping). `IgnoreUnknown UseKeychain` keeps the file portable to Linux.
 
@@ -100,6 +103,7 @@ retyping). `IgnoreUnknown UseKeychain` keeps the file portable to Linux.
 - starship prompt, zoxide (`z`, `zi`), fzf (Ctrl-R / Ctrl-T / Alt-C)
 - zsh-autosuggestions + zsh-syntax-highlighting (Catppuccin Mocha)
 - aliases: `vim=nvim`, `zj=zellij`, `cat=bat`, `find=fd`, `ls/ll/la/lt` via eza (all guarded)
+- Bare `git pull` runs `git fetch` first and stops if the fetch fails. Git commands with extra arguments keep their usual behavior. Use `command git pull` to bypass the wrapper.
 
 **Catppuccin Mocha theme**
 

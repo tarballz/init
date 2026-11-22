@@ -357,28 +357,49 @@ step "Claude Code"
 run_step "Claude Code" step_claude
 
 # ── Neovim ────────────────────────────────────────────────────────────────────
+nvim_supports_config() {
+  NVIM_LOG_FILE=/dev/null "${1:-nvim}" --headless -u NONE -i NONE \
+    '+if !has("nvim-0.12") | cquit | endif' '+qa' >/dev/null 2>&1
+}
+
 step_neovim() {
-  if ! ok nvim; then
-    if [ "$IS_MAC" = true ]; then
-      if [ "$DRY_RUN" = true ]; then
-        would "$PKG_INSTALL neovim"
-      else
-        $PKG_INSTALL neovim || return 1
-        log "Neovim installed: $(nvim --version | head -1)"
-      fi
-    elif [ "$DRY_RUN" = true ]; then
-      would "Download and install nvim-linux-${NVIM_ARCH}.tar.gz -> /usr/local/"
-    else
-      local tmp; tmp=$(mktemp -d) || return 1
-      curl -fsSL "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-${NVIM_ARCH}.tar.gz" \
-        | tar -xz -C "$tmp" || { rm -rf "$tmp"; return 1; }
-      sudo cp -r "$tmp/nvim-linux-${NVIM_ARCH}/"* /usr/local/ || { rm -rf "$tmp"; return 1; }
-      rm -rf "$tmp"
-      log "Neovim installed: $(nvim --version | head -1)"
-    fi
-  else
-    log "Neovim already installed: $(nvim --version | head -1)"
+  if nvim_supports_config; then
+    log "Compatible Neovim already installed"
+    return
   fi
+
+  if [ "$IS_MAC" = true ]; then
+    local action=install
+    if brew list --versions neovim >/dev/null 2>&1; then
+      action=upgrade
+    fi
+    if [ "$DRY_RUN" = true ]; then
+      would "brew $action neovim"
+      return
+    fi
+    brew "$action" neovim || return 1
+  elif [ "$DRY_RUN" = true ]; then
+    would "Install Neovim 0.12+ under ~/.local/opt and link it into ~/.local/bin"
+    return
+  else
+    local release
+    mkdir -p "$HOME/.local/opt" || return 1
+    release=$(mktemp -d "$HOME/.local/opt/nvim.XXXXXX") || return 1
+    curl -fsSL "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-${NVIM_ARCH}.tar.gz" \
+      | tar -xz --strip-components=1 -C "$release" || { rm -rf "$release"; return 1; }
+    if ! nvim_supports_config "$release/bin/nvim"; then
+      rm -rf "$release"
+      err "Downloaded Neovim could not run or was older than 0.12"
+      return 1
+    fi
+    link_dotfile "$release/bin/nvim" "$HOME/.local/bin/nvim" || return 1
+  fi
+  hash -r
+  if ! nvim_supports_config; then
+    err "Neovim 0.12 or later is required on PATH"
+    return 1
+  fi
+  log "Compatible Neovim installed"
 }
 step "Neovim"
 run_step "Neovim" step_neovim
@@ -558,11 +579,13 @@ step_treesitter() {
     elif [ "$DRY_RUN" = true ]; then
       would "Download tree-sitter-linux-${TS_ARCH}.gz -> /usr/local/bin/tree-sitter"
     else
-      local tag; tag=$(latest_gh_tag "tree-sitter/tree-sitter") || return 1
+      local tag tmp
+      tag=$(latest_gh_tag "tree-sitter/tree-sitter") || return 1
+      tmp=$(mktemp) || return 1
       curl -fsSL "https://github.com/tree-sitter/tree-sitter/releases/download/${tag}/tree-sitter-linux-${TS_ARCH}.gz" \
-        | gunzip -c > /tmp/tree-sitter || return 1
-      sudo install -m 755 /tmp/tree-sitter /usr/local/bin/tree-sitter || { rm -f /tmp/tree-sitter; return 1; }
-      rm -f /tmp/tree-sitter
+        | gunzip -c > "$tmp" || { rm -f "$tmp"; return 1; }
+      sudo install -m 755 "$tmp" /usr/local/bin/tree-sitter || { rm -f "$tmp"; return 1; }
+      rm -f "$tmp"
       log "tree-sitter installed: $(tree-sitter --version)"
     fi
   else
@@ -643,6 +666,7 @@ run_step "zoxide" step_zoxide
 # installer writes. On macOS fzf comes from Homebrew, so generate that file
 # from `fzf --zsh` instead of cloning a redundant second copy under ~/.fzf.
 step_fzf() {
+  local dir="$HOME/.fzf"
   if [ "$IS_MAC" = true ] && ok fzf; then
     if [ "$DRY_RUN" = true ]; then
       would "fzf --zsh > ~/.fzf.zsh (key-bindings + completion for Homebrew fzf)"
@@ -650,16 +674,18 @@ step_fzf() {
       fzf --zsh > "$HOME/.fzf.zsh" || return 1
       log "fzf already installed (Homebrew); wrote ~/.fzf.zsh"
     fi
-  elif [ ! -d "$HOME/.fzf" ]; then
+  elif [ -s "$HOME/.fzf.zsh" ] && "$dir/bin/fzf" --zsh >/dev/null 2>&1; then
+    log "fzf already present at ~/.fzf"
+  else
     if [ "$DRY_RUN" = true ]; then
-      would "git clone --depth=1 https://github.com/junegunn/fzf.git ~/.fzf && ~/.fzf/install"
+      would "Install fzf and generate ~/.fzf.zsh using ~/.fzf/install"
     else
-      git clone --depth=1 https://github.com/junegunn/fzf.git "$HOME/.fzf" || return 1
-      "$HOME/.fzf/install" --key-bindings --completion --no-update-rc --no-bash --no-fish || return 1
+      if [ ! -d "$dir" ]; then
+        git clone --depth=1 https://github.com/junegunn/fzf.git "$dir" || return 1
+      fi
+      "$dir/install" --key-bindings --completion --no-update-rc --no-bash --no-fish || return 1
       log "fzf installed"
     fi
-  else
-    log "fzf already present at ~/.fzf"
   fi
 }
 step "fzf"
@@ -887,7 +913,13 @@ step_zshrc_symlink() { link_dotfile "$REPO_DIR/zshrc" "$HOME/.zshrc"; }
 step "Shell config (~/.zshrc)"
 run_step "Shell config (~/.zshrc)" step_zshrc_symlink
 
-step_nvim_symlink() { link_dotfile "$REPO_DIR/init.lua" "$HOME/.config/nvim/init.lua"; }
+step_nvim_symlink() {
+  if [ "$DRY_RUN" = false ] && ! nvim_supports_config; then
+    err "Install Neovim 0.12 or later before linking the Neovim config"
+    return 1
+  fi
+  link_dotfile "$REPO_DIR/init.lua" "$HOME/.config/nvim/init.lua"
+}
 step "Neovim config"
 run_step "Neovim config" step_nvim_symlink
 
@@ -899,17 +931,20 @@ step_git_config() {
   local gitconfig_local="$HOME/.gitconfig.local"
   if [ ! -f "$gitconfig_local" ]; then
     local existing_name existing_email
-    existing_name="$(git config --global user.name 2>/dev/null || true)"
-    existing_email="$(git config --global user.email 2>/dev/null || true)"
+    existing_name="$(git config --global --includes --get user.name 2>/dev/null || true)"
+    existing_email="$(git config --global --includes --get user.email 2>/dev/null || true)"
     if [ "$DRY_RUN" = true ]; then
-      would "Seed $gitconfig_local with [user] name=\"${existing_name:-?}\" email=\"${existing_email:-?}\""
+      would "Seed $gitconfig_local with the existing Git identity"
     else
-      {
-        echo "# Per-machine git identity + overrides. Not tracked by the init repo."
-        echo "[user]"
-        [ -n "$existing_name" ]  && echo "	name = $existing_name"
-        [ -n "$existing_email" ] && echo "	email = $existing_email"
-      } > "$gitconfig_local" || return 1
+      local tmp
+      tmp=$(mktemp "${gitconfig_local}.XXXXXX") || return 1
+      if [ -n "$existing_name" ]; then
+        git config --file "$tmp" user.name "$existing_name" || { rm -f "$tmp"; return 1; }
+      fi
+      if [ -n "$existing_email" ]; then
+        git config --file "$tmp" user.email "$existing_email" || { rm -f "$tmp"; return 1; }
+      fi
+      mv "$tmp" "$gitconfig_local" || { rm -f "$tmp"; return 1; }
       if [ -z "$existing_name" ] || [ -z "$existing_email" ]; then
         warn "Fill in name/email in $gitconfig_local"
       else
@@ -927,26 +962,49 @@ run_step "Git config" step_git_config
 
 # ── SSH config ────────────────────────────────────────────────────────────────
 step_ssh_config() {
-  link_dotfile "$REPO_DIR/ssh_config" "$HOME/.ssh/config" || return 1
+  local source="$REPO_DIR/ssh_config" config="$HOME/.ssh/config"
+  local include
+  include=$(printf '\tInclude "%s"' "$source")
+  if [ -f "$config" ] && [ ! -L "$config" ]; then
+    if grep -Fxq "$include" "$config"; then
+      log "SSH config already includes repo defaults"
+    elif [ "$DRY_RUN" = true ]; then
+      would "Back up $config and add an Include for $source"
+    else
+      local tmp backup
+      tmp=$(mktemp "${config}.XXXXXX") || return 1
+      backup="${config}.backup.$(date +%Y%m%d-%H%M%S)"
+      {
+        cat "$config" && printf '\nHost *\n%s\n' "$include"
+      } > "$tmp" || { rm -f "$tmp"; return 1; }
+      install -m 600 "$config" "$backup" || { rm -f "$tmp"; return 1; }
+      mv "$tmp" "$config" || { rm -f "$tmp"; return 1; }
+      log "Backed up $config to $backup and included repo defaults"
+    fi
+  else
+    link_dotfile "$source" "$config" || return 1
+  fi
   if [ "$DRY_RUN" = true ]; then
     would "chmod 600 ~/.ssh/config"
   else
-    chmod 600 "$HOME/.ssh/config" 2>/dev/null || true
+    chmod 600 "$config" || return 1
   fi
 }
 step "SSH config"
 run_step "SSH config" step_ssh_config
 
 # ── Neovim plugins + treesitter parsers ──────────────────────────────────────
-# Headless nvim run: lazy.nvim installs plugins, nvim-treesitter `build` hook
-# compiles parsers (needs tree-sitter CLI + a C compiler — installed above).
+# Sync plugins, then wait for any missing parsers on fresh installs and retries.
 step_nvim_plugins() {
-  if ! ok nvim; then
-    warn "nvim not on PATH — skipping plugin sync"
-  elif [ "$DRY_RUN" = true ]; then
-    would "nvim --headless '+Lazy! sync' '+qa'"
+  if [ "$DRY_RUN" = true ]; then
+    would "Sync Neovim plugins and install the configured Tree-sitter parsers"
+  elif ! nvim_supports_config; then
+    err "Neovim 0.12 or later is required to sync plugins"
+    return 1
   else
-    if nvim --headless '+Lazy! sync' '+qa'; then
+    if nvim --headless '+Lazy! sync' \
+      '+lua local ok, err = pcall(vim.cmd.InitInstallParsers); if not ok then vim.api.nvim_err_writeln(err); vim.cmd.cquit() end' \
+      '+qa'; then
       log "Plugins synced and parsers compiled"
     else
       warn "nvim plugin sync had errors"

@@ -63,6 +63,9 @@ command -v direnv   >/dev/null && eval "$(direnv hook zsh)"                   # 
 command -v uv       >/dev/null && eval "$(uv generate-shell-completion zsh)"  # uv shell completions
 
 # fzf (installer writes ~/.fzf.zsh with key-bindings + completion)
+if [[ -x "$HOME/.fzf/bin/fzf" ]]; then
+  path=("$HOME/.fzf/bin" "${(@)path:#"$HOME/.fzf/bin"}")
+fi
 [ -f "$HOME/.fzf.zsh" ] && source "$HOME/.fzf.zsh"
 
 # ─── Plugins ───────────────────────────────────────────────────────────────────
@@ -114,6 +117,13 @@ alias diff="diff --color=auto"
 command -v ip >/dev/null && alias ip="ip --color=auto"  # Linux only; macOS has no ip(8)
 
 # ─── Functions ─────────────────────────────────────────────────────────────────
+function git {
+  if (( $# == 1 )) && [[ $1 == pull ]]; then
+    command git fetch || return
+  fi
+  command git "$@"
+}
+
 # aerospace (macOS tiling WM) helpers — defined only when aerospace is installed
 if command -v aerospace >/dev/null; then
   # Display aerospace keybinds

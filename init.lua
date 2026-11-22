@@ -41,6 +41,17 @@ if not vim.uv.fs_stat(LAZY_PATH) then
 end
 vim.opt.rtp:prepend(LAZY_PATH)
 
+local function install_treesitter_parsers()
+  local parsers = {
+    "python", "markdown", "markdown_inline", "rust", "typescript",
+    "tsx", "javascript", "powershell", "lua", "bash", "json", "yaml", "toml",
+  }
+  local installed = require("nvim-treesitter").install(parsers):wait(300000)
+  assert(installed, "Failed to install the configured Tree-sitter parsers")
+end
+
+vim.api.nvim_create_user_command("InitInstallParsers", install_treesitter_parsers, {})
+
 -- Plugin declarations
 require("lazy").setup({
   -- Seamless Ctrl+h/j/k/l navigation between Neovim splits and Zellij panes
@@ -65,15 +76,7 @@ require("lazy").setup({
   {
     "nvim-treesitter/nvim-treesitter",
     lazy = false,
-    build = function()
-      -- Only install/update parsers when the plugin is installed or updated
-      local parsers = {
-        "python", "markdown", "markdown_inline", "rust", "typescript",
-        "tsx", "javascript", "powershell", "lua", "bash", "json",
-        "yaml", "toml",
-      }
-      require("nvim-treesitter").install(parsers)
-    end,
+    build = install_treesitter_parsers,
     config = function()
       -- Enable treesitter highlighting for all filetypes that have a parser
       vim.api.nvim_create_autocmd("FileType", {
