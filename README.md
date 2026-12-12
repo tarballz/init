@@ -103,6 +103,7 @@ retyping). `IgnoreUnknown UseKeychain` keeps the file portable to Linux.
 - starship prompt, zoxide (`z`, `zi`), fzf (Ctrl-R / Ctrl-T / Alt-C)
 - zsh-autosuggestions + zsh-syntax-highlighting (Catppuccin Mocha)
 - aliases: `vim=nvim`, `zj=zellij`, `cat=bat`, `find=fd`, `ls/ll/la/lt` via eza (all guarded)
+- `claude` and `agy` run with `--dangerously-skip-permissions`, so they never ask before acting. To opt one machine out, add `unalias claude agy` to its `~/.zshrc.local`
 - Bare `git pull` runs `git fetch` first and stops if the fetch fails. Git commands with extra arguments keep their usual behavior. Use `command git pull` to bypass the wrapper.
 
 **Catppuccin Mocha theme**
@@ -135,7 +136,7 @@ git clone git@github.com:tarballz/init.git ~/code/init
 ~/code/init/setup.ps1
 ```
 
-No admin required. Run in PowerShell 7 (not Windows PowerShell 5).
+No admin required. Run in PowerShell 7 (not Windows PowerShell 5). To rewire the configs without installing anything, run `~/code/init/link.ps1`.
 
 Pass `-DryRun` to preview all changes without making them:
 
@@ -165,22 +166,23 @@ All tools via [Scoop](https://scoop.sh) (no admin), with winget as a fallback sl
 
 ### What it configures
 
-**Dotfile symlinks:**
+**Config wiring (`link.ps1`)** writes a small loader into each file instead of symlinking it, because Windows SSH sessions can refuse to follow links:
 
-- `$PROFILE` → `<repo>/profile.ps1`
-- `$LOCALAPPDATA\nvim\init.lua` → `<repo>/init.lua`
+- `$PROFILE` loads `<repo>/profile.ps1`
+- `$LOCALAPPDATA\nvim\init.lua` loads `<repo>/init.lua`
+- `~/.gitconfig` includes `<repo>/gitconfig` (with `<repo>/gitignore` as the global ignore). Settings already in the local file still win.
 
-Requires Developer Mode or an elevated shell to create symlinks on Windows.
+Anything replaced is backed up to `<path>.backup.<timestamp>` first. `~/.ssh/config` is left alone on Windows: OpenSSH rejects an `Include` of a file with the repo's permissions.
 
-For per-machine overrides, drop a `~/profile.local.ps1` — `profile.ps1` sources it at the end if it exists.
+The shared profile is meant to be the whole setup. `~/profile.local.ps1` is still sourced at the end if it exists, for things that only make sense on one machine.
 
 **Shell (`profile.ps1`)**
 
-- PSReadLine configured for inline autosuggestions, Catppuccin Mocha syntax highlighting, history-substring-search (Up/Down arrows), and Ctrl+←/→ word navigation
+- PSReadLine configured with predictions off, no bell, Catppuccin Mocha syntax highlighting, history-substring-search (Up/Down arrows), and Ctrl+←/→ word navigation
 - starship prompt, zoxide, PSFzf (Ctrl-T / Ctrl-R)
-- Aliases: `vim=nvim`, `zj=zellij`, `cat=bat`, `find=fd`, `ls/ll/la/lt` via eza
-- `rm`, `cp`, `mv` redirected to uutils (PS built-ins removed); `sort`/`tee` left as PS cmdlets for pipeline compatibility
-- `grep` aliased to `rg`
+- Aliases: `vim=nvim`, `zj=zellij`, `cat=bat`, `find=fd`, `lt` via eza, `ll`/`la` via `Get-ChildItem`, `grep` via `Select-String`
+- `claude` and `agy` run with `--dangerously-skip-permissions`
+- Unix tools (`ls`, `rm`, `cp`, `mv`, `diff`, …) replace the PowerShell built-ins via uutils; `sort`/`tee` stay PowerShell cmdlets
 - All aliases guarded — silently skipped if the tool isn't installed
 
 **Catppuccin Mocha theme**

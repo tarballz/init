@@ -88,7 +88,8 @@ fi
 # ─── Aliases ───────────────────────────────────────────────────────────────────
 command -v nvim    >/dev/null && alias vim="nvim"
 command -v zellij  >/dev/null && alias zj="zellij"
-command -v claude  >/dev/null && alias claude="claude --allow-dangerously-skip-permissions"
+command -v claude  >/dev/null && alias claude="claude --dangerously-skip-permissions"
+command -v agy     >/dev/null && alias agy="agy --dangerously-skip-permissions"
 
 # eza (modern ls)
 if command -v eza >/dev/null; then
