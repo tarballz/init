@@ -81,7 +81,8 @@ For per-machine overrides, drop a `~/.zshrc.local` — `zshrc` sources it at the
 **Git (`gitconfig`)**
 
 Behavioral config only — `main` default branch, `push.autoSetupRemote`, `fetch.prune`, histogram
-diff, `zdiff3` conflicts, rerere, fsmonitor, and SSH commit signing with `~/.ssh/id_ed25519.pub`.
+diff, `zdiff3` conflicts, rerere, untracked cache (fsmonitor deliberately off: a stalled daemon
+hangs `git status` and stalls shell prompts), and SSH commit signing with `~/.ssh/id_ed25519.pub`.
 Identity is **not** committed: the config `[include]`s `~/.gitconfig.local`, which `init.sh` seeds
 from your existing global `user.name`/`user.email` before swapping the symlink in. Edit that file
 for per-machine identity.

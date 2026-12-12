@@ -25,7 +25,11 @@
 	enabled = true
 [core]
 	excludesfile = ~/.config/git/ignore
-	fsmonitor = true
+	# fsmonitor off: git waits on its per-repo daemon with no fallback, so a
+	# stalled daemon hangs `git status` (starship prompt timeouts). At these repo
+	# sizes (<=42k files, local SSD) a plain lstat scan measured as fast or faster.
+	fsmonitor = false
+	# Kept on: caches directory listings so the untracked-file scan stays cheap.
 	untrackedCache = true
 [column]
 	ui = auto
