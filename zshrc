@@ -16,6 +16,17 @@ export LESS='-R --mouse --wheel-lines=3'
 export CLICOLOR=1
 export BAT_THEME="Catppuccin Mocha"
 
+# ─── Java ──────────────────────────────────────────────────────────────────────
+# Homebrew's openjdk@25 is keg-only, so nothing outside Homebrew can find it.
+# Point JAVA_HOME at it for Ghidra's headless analyzer and other JDK tooling;
+# the PATH entry makes a bare `java` work in every new terminal.
+# Guarded because this file is shared: on Linux, or a Mac without the keg, the
+# directory is missing and a bad JAVA_HOME would break other JDK tooling.
+if [[ -d "/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home" ]]; then
+  export JAVA_HOME="/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home"
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+
 # ─── History ───────────────────────────────────────────────────────────────────
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=50000
@@ -106,11 +117,11 @@ command -v bat >/dev/null && alias cat="bat --paging=never"
 command -v fd  >/dev/null && alias find="fd"
 
 # marimapper (editable — runs from source)
-alias marimapper='uv run --project ~/code/marimapper marimapper'
-alias marimapper_check_camera='uv run --project ~/code/marimapper marimapper_check_camera'
-alias marimapper_check_backend='uv run --project ~/code/marimapper marimapper_check_backend'
-alias marimapper_upload_mapping_to_pixelblaze='uv run --project ~/code/marimapper marimapper_upload_mapping_to_pixelblaze'
-alias marimapper_export_2d_map='uv run --project ~/code/marimapper marimapper_export_2d_map'
+alias marimapper='uv run --project ~/code/pixelblaze/marimapper marimapper'
+alias marimapper_check_camera='uv run --project ~/code/pixelblaze/marimapper marimapper_check_camera'
+alias marimapper_check_backend='uv run --project ~/code/pixelblaze/marimapper marimapper_check_backend'
+alias marimapper_upload_mapping_to_pixelblaze='uv run --project ~/code/pixelblaze/marimapper marimapper_upload_mapping_to_pixelblaze'
+alias marimapper_export_2d_map='uv run --project ~/code/pixelblaze/marimapper marimapper_export_2d_map'
 
 # misc color
 alias grep="grep --color=auto"

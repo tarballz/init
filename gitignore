@@ -1,5 +1,5 @@
 # Global gitignore — symlinked to ~/.config/git/ignore (git's default global path).
-# Managed by ~/code/init. Project-specific ignores still belong in each repo's .gitignore.
+# Managed by the init repo. Project-specific ignores still belong in each repo's .gitignore.
 
 # macOS
 .DS_Store

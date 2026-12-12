@@ -1,4 +1,4 @@
-# Managed by ~/code/init (github: tarballz/init) — symlinked to ~/.gitconfig.
+# Managed by the init repo (github: tarballz/init) — symlinked to ~/.gitconfig.
 # Behavioral config only. Per-machine identity + secrets live in ~/.gitconfig.local
 # (git-ignored), sourced via the [include] at the bottom.
 

@@ -7,8 +7,8 @@ Bootstrap for a fully configured dev environment. Supports Linux and macOS (via 
 ## Linux / macOS
 
 ```bash
-git clone git@github.com:tarballz/init.git ~/code/init
-bash ~/code/init/init.sh
+git clone git@github.com:tarballz/init.git ~/code/infra/init
+bash ~/code/infra/init/init.sh
 ```
 
 On **Linux** this requires `sudo` for package installation. On **macOS** it uses [Homebrew](https://brew.sh) (no `sudo`); install Homebrew first if you don't have it. After it finishes, log out and back in (or run `exec zsh`) to activate zsh as your shell — on macOS zsh is already the default, so this is usually a no-op.
@@ -16,7 +16,7 @@ On **Linux** this requires `sudo` for package installation. On **macOS** it uses
 Pass `--dry-run` to preview all changes without making them:
 
 ```bash
-bash ~/code/init/init.sh --dry-run
+bash ~/code/infra/init/init.sh --dry-run
 ```
 
 ### What it installs
@@ -134,16 +134,16 @@ infocmp -x $TERM | ssh user@host -- tic -x -
 ## Windows (PowerShell 7)
 
 ```powershell
-git clone git@github.com:tarballz/init.git ~/code/init
-~/code/init/setup.ps1
+git clone git@github.com:tarballz/init.git ~/code/infra/init
+~/code/infra/init/setup.ps1
 ```
 
-No admin required. Run in PowerShell 7 (not Windows PowerShell 5). To rewire the configs without installing anything, run `~/code/init/link.ps1`.
+No admin required. Run in PowerShell 7 (not Windows PowerShell 5). To rewire the configs without installing anything, run `~/code/infra/init/link.ps1`.
 
 Pass `-DryRun` to preview all changes without making them:
 
 ```powershell
-~/code/init/setup.ps1 -DryRun
+~/code/infra/init/setup.ps1 -DryRun
 ```
 
 ### What it installs
