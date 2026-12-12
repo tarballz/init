@@ -103,7 +103,8 @@ retyping). `IgnoreUnknown UseKeychain` keeps the file portable to Linux.
 - starship prompt, zoxide (`z`, `zi`), fzf (Ctrl-R / Ctrl-T / Alt-C)
 - zsh-autosuggestions + zsh-syntax-highlighting (Catppuccin Mocha)
 - aliases: `vim=nvim`, `zj=zellij`, `cat=bat`, `find=fd`, `ls/ll/la/lt` via eza (all guarded)
-- `claude` and `agy` run with `--dangerously-skip-permissions`, so they never ask before acting. To opt one machine out, add `unalias claude agy` to its `~/.zshrc.local`
+- `agy` runs with `--dangerously-skip-permissions`, so it never asks before acting. To opt one machine out, add `unalias agy` to its `~/.zshrc.local`
+- `claude` runs with `--allow-dangerously-skip-permissions`: it still asks, and you can switch bypass mode on yourself (on Windows it is on from the start)
 - Bare `git pull` runs `git fetch` first and stops if the fetch fails. Git commands with extra arguments keep their usual behavior. Use `command git pull` to bypass the wrapper.
 
 **Catppuccin Mocha theme**
